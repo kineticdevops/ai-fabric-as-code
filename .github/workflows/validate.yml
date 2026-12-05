@@ -2,8 +2,9 @@ name: validate
 on: [push, pull_request]
 jobs:
   validate:
-    # Self-hosted runner on the Mac Studio, so no paid GitHub-hosted minutes are used.
-    runs-on: [self-hosted, macOS]
+    # GitHub-hosted runners are free for public repositories. Do not point a public repo at a
+    # self-hosted runner: anyone's pull request could then run code on that machine.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m venv .venv && .venv/bin/pip install -q pyyaml pytest

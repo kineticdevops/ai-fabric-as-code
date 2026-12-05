@@ -55,3 +55,55 @@ def test_spine_peers_with_every_leaf():
     nbrs = g.bgp_neighbors("spine01", l)
     assert len(nbrs) == len(f["leaves"])
     assert all(n["type"] == "unnumbered" for n in nbrs.values())
+
+
+def test_topology_dot_has_every_node_and_link():
+    f, d, l = fixtures()
+    dot = g.topology_dot(f, d, l)
+    for n in d:
+        assert f'"{n}" [' in dot
+    assert dot.count(" -- ") == len(l)
+
+
+def test_topology_json_has_per_node_config_instructions():
+    import json
+    f, d, l = fixtures()
+    cfgs = {n: f"cfg-{n}" for n in d}
+    t = json.loads(g.topology_json(f, d, l, cfgs))
+    assert t["format"] == "JSON" and t["ztp"] is None
+    assert set(t["content"]["nodes"]) == set(d) and len(t["content"]["links"]) == len(l)
+    ins = {i["node"]: i for i in t["content"]["instructions"]}
+    assert set(ins) == set(d)
+    assert ins["leaf03"]["data"]["files"][0]["content"] == "cfg-leaf03"
+    assert "nv config apply -y" in ins["leaf03"]["data"]["post_commands"]
+
+
+def _keys(x):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield k
+            yield from _keys(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from _keys(v)
+
+
+def test_all_nvue_keys_are_strings():
+    f, d, l = fixtures()
+    for n in d:
+        assert all(isinstance(k, str) for k in _keys(g.render(n, f, d, l)))
+
+
+def test_roce_skipped_in_sim_but_present_when_enabled():
+    f, d, l = fixtures()
+    assert "qos" not in g.render("leaf01", f, d, l)[0]["set"]
+    f["sim"]["skip_roce"] = False
+    assert "qos" in g.render("leaf01", f, d, l)[0]["set"]
+
+
+def test_clab_topology_has_every_node_and_link():
+    import yaml
+    f, d, l = fixtures()
+    topo = yaml.safe_load(g.clab_topology(f, d, l))["topology"]
+    assert set(topo["nodes"]) == set(d) and len(topo["links"]) == len(l)
+    assert all(n["kind"] == "cvx" for n in topo["nodes"].values())

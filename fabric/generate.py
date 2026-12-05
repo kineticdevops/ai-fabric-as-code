@@ -62,6 +62,15 @@ def bgp_neighbors(name, links):
                 "address-family": {"l2vpn-evpn": {"enable": "on"}}} for p in ports}
 
 
+def strkeys(x):
+    """NVUE requires every mapping key to be a string; YAML would emit 10 and 10010 as ints."""
+    if isinstance(x, dict):
+        return {str(k): strkeys(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [strkeys(v) for v in x]
+    return x
+
+
 def render(name, f, devices, links):
     d = devices[name]
     nbrs = bgp_neighbors(name, links)
@@ -85,16 +94,20 @@ def render(name, f, devices, links):
         cfg["nve"] = {"vxlan": {"enable": "on", "arp-nd-suppress": "on",
                                 "source": {"address": d["loopback"]}}}
         for t in f["tenants"]:
-            cfg["vrf"][t["vrf"]] = {"evpn": {"vni": {t["l3vni"]: {}}},
+            cfg["vrf"][t["vrf"]] = {"evpn": {"enable": "on", "vni": {t["l3vni"]: {}}},
                                     "router": {"bgp": {"enable": "on", "address-family": {
-                                        "ipv4-unicast": {"enable": "on", "redistribute": {
-                                            "connected": {"enable": "on"}}}}}}}
-        for p in range(1, f["underlay"]["host_ports_per_leaf"] + 1):
+                                        "ipv4-unicast": {"enable": "on",
+                                                         "redistribute": {"connected": {"enable": "on"}},
+                                                         "route-export": {"to-evpn": {"enable": "on"}}}}}}}
+        # Simulated leaves have no hosts cabled, so host swp ports do not exist there.
+        host_ports = 0 if f["sim"].get("skip_host_ports", False) else f["underlay"]["host_ports_per_leaf"]
+        for p in range(1, host_ports + 1):
             cfg["interface"][f"swp{p}"] = {"type": "swp", "bridge": {"domain": {"br_default": {
                 "access": f["tenants"][0]["vlan"]}}}}
-    if f["qos"]["roce_enabled"]:
+    # RoCE QoS needs real Spectrum hardware; virtual switches reject it, so skip it in simulation.
+    if f["qos"]["roce_enabled"] and not f["sim"].get("skip_roce", False):
         cfg["qos"] = {"roce": {"enable": "on", "mode": "lossless"}}
-    return [{"set": cfg}]
+    return [{"set": strkeys(cfg)}]
 
 
 def inventory(devices):
@@ -102,6 +115,45 @@ def inventory(devices):
     return {"all": {"vars": {"ansible_user": "cumulus", "ansible_network_os": "nvidia.nvue"},
                     "children": {"spines": {"hosts": {n: hosts[n] for n, d in devices.items() if d["role"] == "spine"}},
                                  "leaves": {"hosts": {n: hosts[n] for n, d in devices.items() if d["role"] == "leaf"}}}}}
+
+
+def topology_dot(f, devices, links):
+    """DSX Air topology.dot: nodes with resources, one edge per fabric link."""
+    sim = f["sim"]
+    out = [f'graph "{f["name"]}" {{']
+    for name in devices:
+        out.append(f'  "{name}" [ os="{sim["os"]}" cpu="{sim["switch_cpu"]}" memory="{sim["switch_memory"]}" ]')
+    for l in links:
+        out.append(f'  "{l["leaf"]}":"{l["leaf_port"]}" -- "{l["spine"]}":"{l["spine_port"]}"')
+    out.append("}")
+    return "\n".join(out) + "\n"
+
+
+def topology_json(f, devices, links, configs):
+    """DSX Air JSON topology. Each node gets its own NVUE config through a file instruction.
+    ZTP cannot select by hostname because switches boot as 'cumulus' during ZTP."""
+    import json
+    sim = f["sim"]
+    nodes = {n: {"os": sim["os"], "cpu": sim["switch_cpu"], "memory": sim["switch_memory"]} for n in devices}
+    pairs = [[{"node": l["leaf"], "interface": l["leaf_port"]},
+              {"node": l["spine"], "interface": l["spine_port"]}] for l in links]
+    path = "/home/cumulus/fabric.yml"
+    instr = [{"node": n, "name": "Deploy NVUE config", "executor": "file",
+              "data": {"files": [{"path": path, "content": configs[n]}],
+                       "post_commands": ["nv config detach", f"nv config patch {path}", "nv config apply -y", "nv config save"]}}
+             for n in devices]
+    return json.dumps({"format": "JSON", "name": f["name"], "ztp": None,
+                       "content": {"nodes": nodes, "links": pairs, "instructions": instr}}, indent=2) + "\n"
+
+
+def clab_topology(f, devices, links):
+    """Containerlab topology for a free local lab (Docker, no NVIDIA account needed)."""
+    import json
+    image = f["sim"].get("clab_image", "networkop/cx:5.3.0")
+    nodes = {n: {"kind": "cvx", "image": image} for n in devices}
+    pairs = [{"endpoints": [f"{l['leaf']}:{l['leaf_port']}", f"{l['spine']}:{l['spine_port']}"]} for l in links]
+    topo = {"name": f["name"], "topology": {"nodes": nodes, "links": pairs}}
+    return yaml.safe_dump(topo, sort_keys=False)
 
 
 def main():
@@ -114,6 +166,9 @@ def main():
     OUT.mkdir(exist_ok=True)
     for name in devices:
         (OUT / f"{name}.yml").write_text(yaml.safe_dump(render(name, f, devices, links), sort_keys=False))
+    (OUT / "topology.json").write_text(topology_json(f, devices, links, {n: (OUT / f"{n}.yml").read_text() for n in devices}))
+    (OUT / "topology.dot").write_text(topology_dot(f, devices, links))
+    (OUT / "lab.clab.yml").write_text(clab_topology(f, devices, links))
     (OUT / "inventory.yml").write_text(yaml.safe_dump(inventory(devices), sort_keys=False))
     print(f"generated {len(devices)} device configs + inventory in {OUT}")
     return 0

@@ -24,3 +24,10 @@ tenants:
 qos:
   roce_enabled: true        # lossless RoCEv2 (PFC + ECN) profile applied in the generator
   roce_switch_priority: 3
+sim:
+  # DSX Air node image. Confirm the exact name in the DSX Air image list before importing.
+  os: cumulus-vx-5.11.0
+  switch_cpu: 2
+  switch_memory: 2048
+  skip_host_ports: true   # no hosts cabled in the simulation
+  skip_roce: true   # virtual switches do not support RoCE QoS; real hardware configs set this false
