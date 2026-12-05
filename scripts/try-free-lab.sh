@@ -17,8 +17,12 @@ up)
     c=clab-$LAB-$n
     docker cp "build/$n.yml" "$c:/tmp/fabric.yml"
     echo "== $n"
-    # wait until nvued answers (first boot takes a while), then patch + apply like DSX Air does
-    docker exec "$c" sh -c 'systemctl start nvued 2>/dev/null; for i in $(seq 1 40); do nv config show >/dev/null 2>&1 && break; sleep 3; done; nv config detach; nv config patch /tmp/fabric.yml && nv config apply -y' 2>&1 | grep -E "^applied|rror: " | head -3
+    # nvued takes a while on first boot (and the first node loses the race), so retry the whole apply
+    for try in 1 2 3 4; do
+      out=$(docker exec "$c" sh -c 'systemctl start nvued 2>/dev/null; for i in $(seq 1 40); do nv config show >/dev/null 2>&1 && break; sleep 3; done; nv config detach; nv config patch /tmp/fabric.yml && nv config apply -y' 2>&1)
+      if echo "$out" | grep -q "^applied"; then echo "applied (try $try)"; break; fi
+      echo "try $try failed: $(echo "$out" | tail -2 | tr '\n' ' ')"; sleep 10
+    done
   done
   echo "Applied. Run: $0 check"
   ;;

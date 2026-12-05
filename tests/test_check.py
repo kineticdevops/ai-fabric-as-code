@@ -117,3 +117,13 @@ def test_real_leaf01_capture_passes():
     res = c.check_node("leaf01", exp, f["tenants"], lambda n, q: real[q])
     assert [m for ok, m in res if not ok] == []
     assert len(res) == 8  # 4 BGP (2 peers x IPv4+EVPN) + 2 tenants x (L2 + L3 VNI)
+
+
+def test_non_json_reply_is_a_clear_failure(monkeypatch):
+    class R:
+        returncode, stdout, stderr = 0, "", ""
+    monkeypatch.setattr(c.subprocess, "run", lambda *a, **k: R())
+    q = c.make_runner("echo {node} {query}", "lab")
+    f, d, l = fixtures()
+    res = c.run_all(f, d, l, ["leaf01"], q)
+    assert any("no JSON from vtysh" in m for m in failures(res))

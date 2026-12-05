@@ -94,7 +94,10 @@ def make_runner(template, lab):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
         if r.returncode != 0:
             raise RuntimeError(r.stderr.strip() or f"exit {r.returncode}")
-        return json.loads(r.stdout)
+        try:
+            return json.loads(r.stdout)
+        except json.JSONDecodeError:
+            raise RuntimeError("no JSON from vtysh (is bgpd running? was the config applied?)") from None
     return query
 
 
