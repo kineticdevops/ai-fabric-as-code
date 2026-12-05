@@ -1,0 +1,11 @@
+{
+  "show bgp summary json": {
+    "ipv4Unicast": {"routerId": "10.10.10.1", "as": 65101, "peers": {
+      "swp5": {"hostname": "spine01", "remoteAs": 65100, "pfxRcd": 2, "pfxSnt": 4, "state": "Established", "idType": "interface"},
+      "swp6": {"hostname": "spine02", "remoteAs": 65100, "pfxRcd": 2, "pfxSnt": 4, "state": "Established", "idType": "interface"}}},
+    "l2VpnEvpn": {"routerId": "10.10.10.1", "as": 65101, "peers": {
+      "swp5": {"hostname": "spine01", "remoteAs": 65100, "pfxRcd": 2, "pfxSnt": 4, "state": "Established", "idType": "interface"},
+      "swp6": {"hostname": "spine02", "remoteAs": 65100, "pfxRcd": 2, "pfxSnt": 4, "state": "Established", "idType": "interface"}}}
+  },
+  "show evpn vni json": {"10010": {"vni": 10010, "type": "L2", "vxlanIf": "vxlan48", "numMacs": 0, "numArpNd": 0, "numRemoteVteps": 1, "tenantVrf": "default", "remoteVteps": ["10.10.10.2"]}, "10020": {"vni": 10020, "type": "L2", "vxlanIf": "vxlan48", "numMacs": 0, "numArpNd": 0, "numRemoteVteps": 1, "tenantVrf": "default", "remoteVteps": ["10.10.10.2"]}, "4001": {"vni": 4001, "vxlanIf": "vxlan99", "numMacs": 0, "numArpNd": 0, "numRemoteVteps": "n/a", "type": "L3", "tenantVrf": "GPU", "isL3svd": false}, "4002": {"vni": 4002, "vxlanIf": "vxlan99", "numMacs": 0, "numArpNd": 0, "numRemoteVteps": "n/a", "type": "L3", "tenantVrf": "STOR", "isL3svd": false}}
+}
