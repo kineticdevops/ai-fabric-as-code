@@ -1,0 +1,24 @@
+# Push generated NVUE config to the DSX Air simulation (or real switches).
+# Run: ansible-playbook -i build/inventory.yml ansible/deploy.yml
+- name: Deploy fabric
+  hosts: all
+  gather_facts: false
+  serial: "{{ rolling | default(1) }}"
+  tasks:
+    - name: Copy generated config
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../build/{{ inventory_hostname }}.yml"
+        dest: /tmp/fabric.yml
+        mode: "0600"
+    - name: Replace candidate config
+      ansible.builtin.command: nv config replace /tmp/fabric.yml
+    - name: Show diff before apply
+      ansible.builtin.command: nv config diff
+      register: diff
+      changed_when: false
+    - name: Apply with auto-rollback window
+      ansible.builtin.command: nv config apply --confirm 60s -y
+      when: diff.stdout | length > 0
+    - name: Confirm (rolls back automatically if SSH is lost)
+      ansible.builtin.command: nv config confirm
+      when: diff.stdout | length > 0

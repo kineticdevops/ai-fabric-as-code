@@ -1,0 +1,27 @@
+all:
+  vars:
+    ansible_user: cumulus
+    ansible_network_os: nvidia.nvue
+  children:
+    spines:
+      hosts:
+        spine01:
+          ansible_host: 10.10.10.101
+          role: spine
+        spine02:
+          ansible_host: 10.10.10.102
+          role: spine
+    leaves:
+      hosts:
+        leaf01:
+          ansible_host: 10.10.10.1
+          role: leaf
+        leaf02:
+          ansible_host: 10.10.10.2
+          role: leaf
+        leaf03:
+          ansible_host: 10.10.10.3
+          role: leaf
+        leaf04:
+          ansible_host: 10.10.10.4
+          role: leaf

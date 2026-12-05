@@ -1,0 +1,26 @@
+# Source of truth for the AI fabric. Everything else is generated from this file.
+# Topology: 2 spines x 4 leaves, BGP unnumbered underlay, EVPN-VXLAN overlay.
+name: ai-fabric-lab
+underlay:
+  spine_asn: 65100          # all spines share one ASN
+  leaf_asn_base: 65101      # leaf N gets base + N - 1 (unique ASN per leaf)
+  loopback_pool: 10.10.10.0/24
+  spine_loopback_offset: 100  # spine01 = 10.10.10.101
+  fabric_ports_per_leaf: 2  # one uplink per spine
+  host_ports_per_leaf: 4    # GPU-node facing ports
+spines: [spine01, spine02]
+leaves: [leaf01, leaf02, leaf03, leaf04]
+tenants:
+  - name: gpu-compute
+    vrf: GPU
+    vlan: 10
+    vni: 10010
+    l3vni: 4001
+  - name: storage
+    vrf: STOR
+    vlan: 20
+    vni: 10020
+    l3vni: 4002
+qos:
+  roce_enabled: true        # lossless RoCEv2 (PFC + ECN) profile applied in the generator
+  roce_switch_priority: 3

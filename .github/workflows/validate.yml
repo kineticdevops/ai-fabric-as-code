@@ -1,0 +1,11 @@
+name: validate
+on: [push, pull_request]
+jobs:
+  validate:
+    # Self-hosted runner on the Mac Studio, so no paid GitHub-hosted minutes are used.
+    runs-on: [self-hosted, macOS]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv .venv && .venv/bin/pip install -q pyyaml pytest
+      - run: .venv/bin/pytest -q
+      - run: .venv/bin/python fabric/generate.py
