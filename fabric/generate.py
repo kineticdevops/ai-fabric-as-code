@@ -24,7 +24,7 @@ def validate_schema(data, schema_path=SCHEMA):
         for err in errors:
             location = ".".join(str(part) for part in err.absolute_path) or "<root>"
             details.append(f"{location}: {err.message}")
-        raise ValueError("fabric model schema validation failed:\\n  " + "\\n  ".join(details))
+        raise ValueError("fabric model schema validation failed:\n  " + "\n  ".join(details))
 
 
 def load(path=SRC):
