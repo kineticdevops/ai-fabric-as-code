@@ -5,14 +5,32 @@ import pathlib
 import sys
 
 import yaml
+from jsonschema import Draft202012Validator
+import json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "fabric" / "fabric.yml"
 OUT = ROOT / "build"
+SCHEMA = ROOT / "fabric" / "schema.json"
+
+
+def validate_schema(data, schema_path=SCHEMA):
+    """Reject malformed source data before planning or generating device configs."""
+    schema = json.loads(pathlib.Path(schema_path).read_text())
+    validator = Draft202012Validator(schema)
+    errors = sorted(validator.iter_errors(data), key=lambda err: list(map(str, err.absolute_path)))
+    if errors:
+        details = []
+        for err in errors:
+            location = ".".join(str(part) for part in err.absolute_path) or "<root>"
+            details.append(f"{location}: {err.message}")
+        raise ValueError("fabric model schema validation failed:\\n  " + "\\n  ".join(details))
 
 
 def load(path=SRC):
-    return yaml.safe_load(pathlib.Path(path).read_text())
+    data = yaml.safe_load(pathlib.Path(path).read_text())
+    validate_schema(data)
+    return data
 
 
 def plan(f):
