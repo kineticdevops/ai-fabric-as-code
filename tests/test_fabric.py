@@ -107,3 +107,44 @@ def test_clab_topology_has_every_node_and_link():
     topo = yaml.safe_load(g.clab_topology(f, d, l))["topology"]
     assert set(topo["nodes"]) == set(d) and len(topo["links"]) == len(l)
     assert all(n["kind"] == "cvx" for n in topo["nodes"].values())
+
+
+def test_schema_accepts_baseline_model():
+    f, _, _ = fixtures()
+    g.validate_schema(f)
+
+
+def test_schema_rejects_missing_required_section():
+    f, _, _ = fixtures()
+    bad = copy.deepcopy(f)
+    del bad["underlay"]
+    try:
+        g.validate_schema(bad)
+    except ValueError as exc:
+        assert "underlay" in str(exc)
+    else:
+        raise AssertionError("missing underlay section was accepted")
+
+
+def test_schema_rejects_vlan_out_of_range():
+    f, _, _ = fixtures()
+    bad = copy.deepcopy(f)
+    bad["tenants"][0]["vlan"] = 5000
+    try:
+        g.validate_schema(bad)
+    except ValueError as exc:
+        assert "5000" in str(exc)
+    else:
+        raise AssertionError("out-of-range VLAN was accepted")
+
+
+def test_schema_rejects_unknown_top_level_key():
+    f, _, _ = fixtures()
+    bad = copy.deepcopy(f)
+    bad["untracked_setting"] = True
+    try:
+        g.validate_schema(bad)
+    except ValueError as exc:
+        assert "untracked_setting" in str(exc)
+    else:
+        raise AssertionError("unknown top-level key was accepted")
