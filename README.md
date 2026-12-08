@@ -4,6 +4,10 @@ A 2-spine / 4-leaf AI back-end fabric defined once in `fabric/fabric.yml` and ge
 
 Build log: https://blog.kineticdevops.com
 
+## Labs
+
+- [Lab 02 — Model Infrastructure as Data](docs/labs/02-model-infrastructure-as-data.md): formal YAML schema, semantic validation, and model-driven generation exercises.
+
 ## Follow along
 
 You need Python 3.10+ and a free NVIDIA DSX Air account (the trial includes compute hours).

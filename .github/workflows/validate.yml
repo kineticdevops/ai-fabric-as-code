@@ -7,6 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m venv .venv && .venv/bin/pip install -q pyyaml pytest
+      - run: python3 -m venv .venv && .venv/bin/pip install -q pyyaml pytest jsonschema
       - run: .venv/bin/pytest -q
       - run: .venv/bin/python fabric/generate.py
