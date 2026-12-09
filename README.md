@@ -34,6 +34,18 @@ The same `fabric.yml` also generates a containerlab topology (`build/lab.clab.ym
 
 It starts four switches by default (`leaf01 leaf02 spine01 spine02`); set `NODES=` to change that. The image is about 1.3 GB and each switch needs roughly 400 MB of RAM once booted. Expect an `ebtables` warning and a failed `ifreload-nvue` service: the container kernel lacks some modules. Routing and the VXLAN devices still come up.
 
+## Local NetBox (Lab 1, in progress)
+
+Lab 1 moves the design from `fabric.yml` into [NetBox](https://netbox.dev) as the source of truth. Step one is a local NetBox: Docker on your machine (Apple-silicon Macs included), pinned to the versions in `netbox/versions.env`.
+
+    netbox/lab.sh up       # first run downloads netbox-docker and the images
+    netbox/lab.sh status   # confirms the API answers with the lab token
+    netbox/lab.sh token    # prints NETBOX_URL and NETBOX_TOKEN for scripts
+    netbox/lab.sh reset    # wipes NetBox back to empty
+    netbox/lab.sh down     # stops it, keeping the data
+
+It listens on 127.0.0.1:8000 only. The admin password and API token are generated on first run into `netbox/.env.local`, which is not committed. NetBox uses netbox-docker's default database secrets, so keep it on your machine and never publish the port.
+
 ## Check the fabric
 
 `scripts/check_fabric.py` compares the running fabric with `fabric.yml` and exits non-zero on any mismatch: every fabric port has an Established BGP session (IPv4 and EVPN) to the right neighbour, every L2 VNI sees every other leaf as a remote VTEP, and every L3 VNI sits in the right VRF. For DSX Air pass a command template, for example `--via "ssh cumulus@{node} sudo vtysh -c {query}"` (not yet tested).

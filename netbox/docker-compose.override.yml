@@ -1,0 +1,16 @@
+# Applied on top of netbox-docker's docker-compose.yml by netbox/lab.sh.
+# NetBox listens on this machine only (127.0.0.1); it is a lab with default
+# netbox-docker database secrets and must not be exposed to a network.
+services:
+  netbox:
+    ports:
+      - "127.0.0.1:${NETBOX_PORT:-8000}:8080"
+    healthcheck:
+      start_period: 300s   # first start runs every migration
+    environment:
+      SKIP_SUPERUSER: "false"
+      SUPERUSER_NAME: admin
+      SUPERUSER_EMAIL: admin@example.test
+      SUPERUSER_PASSWORD: ${NETBOX_ADMIN_PASSWORD:?run netbox/lab.sh, not docker compose directly}
+      SUPERUSER_API_KEY: ${NETBOX_API_KEY:?run netbox/lab.sh}
+      SUPERUSER_API_TOKEN: ${NETBOX_API_SECRET:?run netbox/lab.sh}
